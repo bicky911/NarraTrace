@@ -21,6 +21,7 @@ The Chromium browser tests cover:
 - **Content extraction:** parses a structured research article, verifies site chrome is excluded, executes the production content-block selector and references cutoff, and checks sentence and word ranges across nested DOM text nodes.
 - **Accessibility:** validates Focus Reader keyboard navigation, dialog dismissal, focus trapping and focus restoration, including the compact/auto-tucked player state.
 - **Real-engine diagnostics:** checks selected-voice validation, access restrictions, playback isolation, event timing, manual audibility gating and sample-text redaction—including provider errors that echo the utterance.
+- **Diagnostic worker lifetime:** holds a single-word silent utterance for 35 seconds—past Chrome's approximately 30-second MV3 idle window—and requires the terminal event to reach NarraTrace.
 - **Large-page performance:** profiles production block selection and sentence-range mapping for 1,200 paragraphs, records renderer heap/script-duration deltas, and applies a coarse CI regression ceiling.
 
 The browser suite is separate from the deterministic VM tests in `tests/playback-manager.test.mjs`, the tokenizer tests in `tests/sentence-tokenizer.test.mjs`, and the resource-lifecycle unit tests in `tests/resource-lifecycle.test.mjs`. The TTS fixture exercises Chrome's event API but does not validate the audio quality or latency of a user's installed neural voice engines.

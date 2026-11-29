@@ -1,7 +1,10 @@
 // Long enough for the diagnostic page to exercise playback isolation,
 // while short enough to avoid relying on a long-lived test TTS worker.
 const SPEECH_DURATION_MS = 5000;
+const LONG_DIAGNOSTIC_SAMPLE = 'NARRATRACE_LONG_DIAGNOSTIC_KEEPALIVE';
+const LONG_DIAGNOSTIC_DURATION_MS = 35_000;
 const activeTimers = new Set();
+const activeIntervals = new Set();
 
 async function record(event) {
   try {
@@ -17,9 +20,20 @@ async function record(event) {
 }
 
 chrome.ttsEngine.onSpeak.addListener((utterance, options, sendTtsEvent) => {
-  const speechDurationMs = Number.isFinite(globalThis.__NARRATRACE_TEST_DELAY_MS)
-    ? Math.max(100, globalThis.__NARRATRACE_TEST_DELAY_MS)
-    : SPEECH_DURATION_MS;
+  const speechDurationMs = typeof utterance === 'string' &&
+    utterance.trim() === LONG_DIAGNOSTIC_SAMPLE
+      ? LONG_DIAGNOSTIC_DURATION_MS
+      : Number.isFinite(globalThis.__NARRATRACE_TEST_DELAY_MS)
+        ? Math.max(100, globalThis.__NARRATRACE_TEST_DELAY_MS)
+        : SPEECH_DURATION_MS;
+  // Keep the test provider itself alive during the deliberately silent
+  // 35-second utterance so the integration test isolates NarraTrace's worker.
+  const keepAliveTimer = speechDurationMs > 30_000
+    ? setInterval(() => {
+      void chrome.storage.local.get('narraTraceTestEvents').catch(() => {});
+    }, 15_000)
+    : null;
+  if (keepAliveTimer !== null) activeIntervals.add(keepAliveTimer);
 
   void record({ type: 'speak', text: utterance });
   sendTtsEvent({ type: 'start', charIndex: 0 });
@@ -58,6 +72,10 @@ chrome.ttsEngine.onSpeak.addListener((utterance, options, sendTtsEvent) => {
 
   const timer = setTimeout(() => {
     activeTimers.delete(timer);
+    if (keepAliveTimer !== null) {
+      clearInterval(keepAliveTimer);
+      activeIntervals.delete(keepAliveTimer);
+    }
     sendTtsEvent({ type: 'end', charIndex: utterance.length });
     void record({ type: 'end', text: utterance, wordEventsSent });
   }, speechDurationMs);
@@ -67,5 +85,7 @@ chrome.ttsEngine.onSpeak.addListener((utterance, options, sendTtsEvent) => {
 chrome.ttsEngine.onStop.addListener(() => {
   for (const timer of activeTimers) clearTimeout(timer);
   activeTimers.clear();
+  for (const timer of activeIntervals) clearInterval(timer);
+  activeIntervals.clear();
   void record({ type: 'stop' });
 });

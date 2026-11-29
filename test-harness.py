@@ -717,6 +717,8 @@ diag_js = read(os.path.join(os.path.dirname(__file__), 'test.js'))
 diag_html = read(os.path.join(os.path.dirname(__file__), 'test.html'))
 diag_privacy = read(os.path.join(os.path.dirname(__file__), 'tts-diagnostic-privacy.js'))
 diag_keepalive = read(os.path.join(os.path.dirname(__file__), 'diagnostic-keepalive.js'))
+diag_fixture = read(os.path.join(os.path.dirname(__file__), 'tests', 'browser', 'fixtures', 'tts-engine', 'service-worker.js'))
+diag_browser_test = read(os.path.join(os.path.dirname(__file__), 'tests', 'browser', 'device-diagnostics.test.mjs'))
 
 check(
     'background.js: diagnostic sender is restricted to bundled test.html',
@@ -757,6 +759,12 @@ check(
     'diagnosticKeepAlive.stop()' in bg and
     "const SESSION_STORAGE_KEY = 'readAloud_sessionState'" in diag_keepalive and
     'KEEP_ALIVE_INTERVAL_MS = 15_000' in diag_keepalive,
+)
+check(
+    'browser diagnostics: exercise a silent utterance beyond the MV3 idle window',
+    "LONG_DIAGNOSTIC_SAMPLE = 'NARRATRACE_LONG_DIAGNOSTIC_KEEPALIVE'" in diag_fixture and
+    'LONG_DIAGNOSTIC_DURATION_MS = 35_000' in diag_fixture and
+    'elapsedMs >= 30_000' in diag_browser_test,
 )
 check(
     'test.js: diagnostic report records sample character count but omits sample text',

@@ -50,7 +50,7 @@ async function waitForState(page, expected, timeout = 12000) {
 }
 
 test('bundled diagnostics are isolated, verify audibility, and never export sample text', {
-  timeout: 60000
+  timeout: 75000
 }, async (t) => {
   let browser;
   try {
@@ -341,5 +341,46 @@ test('bundled diagnostics are isolated, verify audibility, and never export samp
   assert.equal(result.report?.test?.audibleStartMarkedMs, null, 'the test must not invent a human audible mark');
   console.log('[diagnostics-test] Report privacy and audibility assertions passed');
 
-  console.log('[diagnostics-test] Report privacy and audibility assertions passed');
+  // Keep the NarraTrace diagnostic silent for 35 seconds after its initial
+  // events. This crosses Chrome's ~30-second MV3 idle window and proves that
+  // the diagnostic-specific session-storage heartbeat preserves the terminal
+  // TTS event without relying on intermediate provider callbacks.
+  const longSample = 'NARRATRACE_LONG_DIAGNOSTIC_KEEPALIVE';
+  await diagnostics.evaluate((value) => {
+    const element = document.getElementById('diagnostic-sample-text');
+    if (!element) throw new Error('Diagnostic sample textarea is missing.');
+    element.value = value;
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+  }, longSample);
+
+  const longStartedAt = Date.now();
+  await diagnostics.evaluate(() => {
+    const button = document.getElementById('btn-run-engine-diagnostic');
+    if (!button || button.disabled) throw new Error('Long diagnostic button is unavailable.');
+    button.click();
+  });
+  await diagnostics.waitForFunction(() =>
+    document.getElementById('btn-stop-engine-diagnostic')?.disabled === false,
+  { timeout: 15000, polling: 100 });
+  await diagnostics.waitForFunction(() => {
+    const run = document.getElementById('btn-run-engine-diagnostic');
+    const stop = document.getElementById('btn-stop-engine-diagnostic');
+    const exportButton = document.getElementById('btn-export-engine-diagnostic');
+    return run?.disabled === false && stop?.disabled === true && exportButton?.disabled === false;
+  }, { timeout: 45000, polling: 100 });
+
+  const elapsedMs = Date.now() - longStartedAt;
+  assert.ok(elapsedMs >= 30_000, `long diagnostic should cross the MV3 idle window (observed ${elapsedMs}ms)`);
+  const longReport = await diagnostics.evaluate(() =>
+    window.__NARRATRACE_DIAGNOSTIC_STATE?.report || null
+  );
+  assert.equal(longReport?.resultType, 'end', 'long diagnostic should receive its terminal TTS event');
+  assert.equal(longReport?.success, false, 'silent fixture must not be reported as an audible pass');
+  assert.equal(longReport?.test?.sampleTextIncluded, false);
+  assert.equal(JSON.stringify(longReport).includes(longSample), false);
+  assert.ok(
+    longReport?.events?.some(entry => entry.event?.type === 'end'),
+    'long diagnostic report should contain the terminal end event'
+  );
+  console.log('[diagnostics-test] 35-second diagnostic survived the MV3 idle window');
 });
