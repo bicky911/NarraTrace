@@ -719,6 +719,7 @@ diag_privacy = read(os.path.join(os.path.dirname(__file__), 'tts-diagnostic-priv
 diag_keepalive = read(os.path.join(os.path.dirname(__file__), 'diagnostic-keepalive.js'))
 diag_fixture = read(os.path.join(os.path.dirname(__file__), 'tests', 'browser', 'fixtures', 'tts-engine', 'service-worker.js'))
 diag_browser_test = read(os.path.join(os.path.dirname(__file__), 'tests', 'browser', 'device-diagnostics.test.mjs'))
+workflow = read(os.path.join(os.path.dirname(__file__), '.github', 'workflows', 'verification.yml'))
 
 check(
     'background.js: diagnostic sender is restricted to bundled test.html',
@@ -777,6 +778,59 @@ check(
 check(
     'test.html: manual I Hear Audio control is present',
     'id="btn-mark-audible"' in diag_html and 'I Hear Audio' in diag_html,
+)
+
+# ─────────────────────────────────────────────────────────────────────────────
+# CI execution-budget contract
+# ─────────────────────────────────────────────────────────────────────────────
+chrome_job_match = re.search(
+    r'(?ms)^  chrome-integration:\\n(.*?)(?=^  [A-Za-z0-9_-]+:\\n|\\Z)',
+    workflow,
+)
+chrome_job = chrome_job_match.group(1) if chrome_job_match else ''
+chrome_job_timeout = re.search(r'(?m)^    timeout-minutes:\\s*(\\d+)\\s*
+check(
+    'playback-manager.js: recovery alarm is reconciled from active playback state',
+    '_syncKeepAliveAlarm(want)' in pm and
+    "chrome.alarms.get('readAloudKeepAlive')" in pm and
+    "chrome.alarms.create('readAloudKeepAlive'" in pm and
+    "chrome.alarms.clear('readAloudKeepAlive')" in pm and
+    'this._syncKeepAliveAlarm(want)' in pm,
+)
+check(
+    'playback-manager.js: restored sessions reconcile worker activity and recovery alarms',
+    bool(re.search(r'restoreFromSession[\s\S]{0,5000}finally[\s\S]{0,250}_syncKeepAliveTick\(\)', pm)),
+)
+check(
+    'background.js: no unconditional keep-alive alarm wakes idle workers',
+    'ensureKeepAliveAlarm' not in bg and
+    "chrome.alarms.create('readAloudKeepAlive'" not in bg and
+    'chrome.alarms.onAlarm.addListener' in bg,
+)
+
+print('\n' + '─' * 67)
+passed = sum(results)
+total  = len(results)
+pct    = int(passed / total * 100) if total else 0
+print(f'Result: {passed}/{total} checks passed ({pct}%)')
+if passed == total:
+    print('\033[92m✓ All checks passed — extension is ready.\033[0m')
+else:
+    failed = [i+1 for i, r in enumerate(results) if not r]
+    print(f'\033[91m✗ {total - passed} check(s) failed — see items above.\033[0m')
+    sys.exit(1)
+, chrome_job)
+chrome_step_timeouts = [
+    int(value) for value in re.findall(
+        r'(?m)^        run: timeout --signal=TERM --kill-after=8s (\\d+)s node --test',
+        chrome_job,
+    )
+]
+check(
+    'verification.yml: Chrome job timeout covers all bounded browser/performance commands with setup margin',
+    chrome_job_timeout is not None and
+    chrome_step_timeouts == [90, 75, 75] and
+    int(chrome_job_timeout.group(1)) * 60 >= sum(chrome_step_timeouts) + 90,
 )
 
 # ─────────────────────────────────────────────────────────────────────────────
