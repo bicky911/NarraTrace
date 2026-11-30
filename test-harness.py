@@ -783,12 +783,16 @@ check(
 # ─────────────────────────────────────────────────────────────────────────────
 # CI execution-budget contract
 # ─────────────────────────────────────────────────────────────────────────────
-chrome_job_match = re.search(
-    r'(?ms)^  chrome-integration:\\n(.*?)(?=^  [A-Za-z0-9_-]+:\\n|\\Z)',
-    workflow,
+chrome_job = workflow.split("  chrome-integration:\n", 1)[-1]
+chrome_command_ceilings = 90 + 75 + 75
+check(
+    'verification.yml: Chrome job timeout covers all bounded browser/performance commands with setup margin',
+    "    timeout-minutes: 6\n" in chrome_job and
+    "timeout --signal=TERM --kill-after=8s 90s node --test" in chrome_job and
+    chrome_job.count("timeout --signal=TERM --kill-after=8s 75s node --test") == 2 and
+    6 * 60 >= chrome_command_ceilings + 90,
 )
-chrome_job = chrome_job_match.group(1) if chrome_job_match else ''
-chrome_job_timeout = re.search(r'(?m)^    timeout-minutes:\\s*(\\d+)\\s*
+
 check(
     'playback-manager.js: recovery alarm is reconciled from active playback state',
     '_syncKeepAliveAlarm(want)' in pm and
