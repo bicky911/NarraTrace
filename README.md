@@ -1,69 +1,36 @@
-# NarraTrace — Narrates the Page. Traces Every Word.
+# NarraTrace
 
-> **Narra**te + **Trace**: NarraTrace narrates any web page aloud with local neural voices — and traces every word on screen as it speaks, so your eyes and ears never lose their place.
+NarraTrace is a Chrome extension that reads webpage text aloud and highlights the word being spoken. It also has a Focus Reader view and a floating playback control.
 
-A world-class, privacy-first Manifest V3 Chrome Extension providing synchronized text-to-speech with spring-physics word tracking, Focus Reader mode, and multi-engine speech synthesis. *(Renamed from "Read Aloud" in 1.4.0 — same extension, same settings; existing preferences carry over untouched.)*
-
----
-
-## 🏷️ The Brand
-
-* **Name:** **NarraTrace** — the name *is* the feature list. **Narra-** = it narrates the page aloud. **-Trace** = it traces each word with a luminous capsule as the voice reaches it.
-* **Tagline:** *Narrates the page. Traces every word.*
-* **Device mark:** **NT·1** — the hardware-style model badge carried in the popup and Focus Reader, in the Teenage Engineering-inspired design language.
-* **Icon:** a white **N** struck through by the signal-orange trace diagonal (`#FF5C00` on near-black `#0F0F0F`) — the path of the voice cutting across the letter, ending in the tracking dot.
-* **Voice of the brand:** controls and menus say what NarraTrace does — *"NarraTrace: narrate selection"*, *"NarraTrace: narrate from here"* — never a generic "read".
+It was renamed from **Read Aloud** in version 1.4.0. The internal storage identifiers were kept so existing settings could carry over.
 
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
 ![Manifest: V3](https://img.shields.io/badge/Manifest-V3-orange.svg)
-![Tests: 86/86 Passing](https://img.shields.io/badge/Tests-86%2F86%20Passing-brightgreen.svg)
 
----
+## Features
 
-## ✨ Key Features
+- Follow along with a word highlight while the page is read aloud.
+- Use Focus Reader to read in a less cluttered view.
+- Choose native Chrome voices or use the available Piper, Supertonic, and Kokoro integrations.
+- Route Bangla, Hindi, and Latin-script text to a matching voice.
+- Use the floating player to control playback and position it near the edge of the screen.
 
-* **Spring-Physics Word Capsule:** Hooke's Law damped harmonic oscillator engine ($k=220, d=24$) with kinetic velocity-based squish and zero idle CPU cost.
-* **Focus Reader Mode:** Distraction-free reading overlay with curved inline sentence flow (`box-decoration-break: clone`), luminous word capsules, and a floating glassmorphic control bar.
-* **Magnetic Edge-Docking Pill:** Draggable floating player pill with $20\text{px}$ boundary proximity detection. Snaps and animates into a sleek $24\text{px}$ vertical bead hugging the display bezel.
-* **Golden Gaze Auto-Scroll:** Friction-damped critically stable viewport tracking that locks the active reading sentence at the natural biomechanical sight line ($38\%$ from viewport top).
-* **Context-Aware Prosody Pauses:** Intelligent clause-boundary cadence detection that inserts natural human breathing pauses at em-dashes, semicolons, colons, ellipses, and lists.
-* **Semantic Noise Stripper:** Cleans citations (`[1]`, `[citation needed]`), academic parentheticals (`(Smith et al., 2024)`), raw URLs, DOIs, and markdown symbols before TTS without mutating DOM highlights.
-* **Multi-Engine Speech Support:** High-priority Piper local neural TTS extension integration, Supertonic, Kokoro, and native Chrome TTS voices.
-* **Multilingual Script Routing:** Auto-detects Bangla (বাংলা), Hindi (हिन्दी), and Latin scripts, routing each to native neural voices.
-* **100% Shadow DOM Encapsulated:** Complete style isolation guarantees the player never clashes with host website styles.
-
----
-
-## 🚀 Installation & Local Development
+## Install for local testing
 
 1. Clone this repository:
-   ```bash
+
+   ```sh
    git clone https://github.com/bicky911/NarraTrace.git
    ```
-2. Open Google Chrome and navigate to `chrome://extensions`.
-3. Enable **Developer mode** (toggle in top-right corner).
-4. Click **Load unpacked** and select this directory.
-5. Pin the extension to your toolbar.
+2. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
+3. Choose **Load unpacked** and select the cloned folder.
 
----
+## Run the checks
 
-## 🧪 Automated Verification Suite
-
-Run the comprehensive test harness:
-```bash
+```sh
 python test-harness.py
 ```
-Output:
-```
-Result: 86/86 checks passed (100%)
-✓ All checks passed — extension is ready.
-```
 
----
+## Project notes
 
-## 📄 Architecture & Rules
-
-* **Plain JavaScript MV3:** Zero bundlers, zero npm dependencies, and no node_modules.
-* **Zero External Analytics or Trackers:** Runs 100% locally on your browser.
-* **Accessible (WCAG AA Compliant):** Full keyboard focus rings (`#FF5C00`), ARIA attributes, and high-contrast color palettes.
-* **Legacy internal identifiers:** Invisible plumbing (`readAloud_*` storage keys, `ra-*` element IDs, `--ra-*` CSS tokens) deliberately keeps its pre-rename names so upgrading users keep every saved voice, speed, and theme setting. Only what the user can see is branded NarraTrace.
+NarraTrace is a Manifest V3 extension written in plain JavaScript. The project does not use a bundler or npm dependencies. The extension UI is isolated from page styles with Shadow DOM.
